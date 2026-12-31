@@ -1,4 +1,4 @@
-# 技能进化者 Skill Evolver — 技能进化者 Skill Evolver
+# 技能进化者 Skill Evolver
 
 一个专门检查其他 skill 是否过时、并提出有证据更新的 skill。
 
