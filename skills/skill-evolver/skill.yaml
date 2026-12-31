@@ -1,0 +1,5 @@
+name: "skill_evolver"
+title: "技能进化者 Skill Evolver"
+description: "检查一个已存在的 skill 是否过时并提出有证据的更新。用户要求检查、体检、更新某个 skill，或怀疑某个 skill 的内容已经失效时使用。新建 skill 或单纯使用某个 skill 时不要用它。"
+category: "Work and knowledge"
+include_in_prompt: false
