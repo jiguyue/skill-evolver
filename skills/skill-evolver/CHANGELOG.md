@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-31 v4 通用技能入口
+
+- 将技能发现、联网核对和文件操作改为按宿主能力选择，补充离线、片段和只读处理规则。
+- 新增标准文件头和[平台适配说明](references/platforms.md)，保留旧版可选配置。平台兼容性仍需分别实测。
+- 隔离待审指令，限定同步范围，补充多文件备份、日志恢复与并发修改检查。
+- 依据：[Agent Skills 规范](https://agentskills.io/specification)。变更前版本：`c2b643fb6e5498a53f7fffb11b8ab4646a04df68`。
+
 ## 2026-12-31 改名 skill-evolver
 
 - 原名 skill-doctor 在 GitHub 上已有多个同名项目，改名为 skill-evolver（技能进化者），寓意帮其他 skill 完成自适应更新。
