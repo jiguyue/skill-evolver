@@ -6,6 +6,32 @@ Skills go stale. Prices change, links die, UIs move, and the facts a skill
 hard-codes quietly stop being true. 技能进化者 Skill Evolver audits a skill in three
 layers, reports what drifted with evidence, and only edits after you approve.
 
+## 什么时候会起作用？ / Triggers
+
+**安装后默认按需使用。** 想让它主动检查，可以选择下面的定时或失败触发，两者可以同时启用。
+
+| 场景 | 触发条件 | 你会看到什么 |
+| --- | --- | --- |
+| 主动体检 | 对已加载技能的助手说「用 skill-evolver 检查我的前端设计技能」 | AI 按证据给出报告和修改预览 |
+| 每周巡检 | 启动 `watch`，或让系统定期调用 `tick` | 首次立即检查指定目录下的技能，此后每满 7 天再查一次 |
+| 连续失败 | 同一个技能连续上报 3 次失败 | 第 3 次立即检查该技能。第 4 次起不重复提醒，成功一次后重新计数 |
+| 普通聊天、未接入的技能运行 | 没有上报结果 | 不会计数，也不会读取聊天记录 |
+
+例如，视频技能连续失败 3 次时，脚本可能发现它引用的模板已经被移走。若检查结果为空，仍可能是平台额度或账号问题。**失败是排查线索，不能直接证明技能过时。**
+
+自动模式默认在本地检查文件可读性、名称、描述和简单的相对链接，生成报告。联网核实、分析原因和提出改法由 AI 完成。可把报告交给助手，也可[配置自动转交](skills/skill-evolver/references/monitor.md)。修改仍需批准。
+
+Optional local monitor: weekly checks and a single alert on the third consecutive reported failure per skill. No AI calls by default. [Setup](skills/skill-evolver/references/monitor.md).
+
+### 快速试用（Python 3.10+，仓库根目录）
+
+```sh
+python skills/skill-evolver/scripts/monitor.py --root skills scan
+python skills/skill-evolver/scripts/monitor.py --root skills watch
+```
+
+第一行只查一次。第二行需要保持运行，按 Ctrl+C 停止。这里的 `skills` 仅指本仓库的示例目录，检查已安装技能时换成它们的父目录。**仅开启 watch 不会自动捕获失败**，请按[接入指南](skills/skill-evolver/references/monitor.md)配置执行结果上报。
+
 ## 它检查什么 / What it checks
 
 - **事实层 Facts** — 写死的价格、额度、链接、模型名、版本号，联网时优先核对官方来源，条目较多时优先检查高风险项并报告抽样范围；查死链接和幻觉引用。
