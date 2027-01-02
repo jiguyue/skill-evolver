@@ -1,5 +1,8 @@
 # 技能进化者 Skill Evolver
 
+[![Tests](https://github.com/jiguyue/skill-evolver/actions/workflows/test.yml/badge.svg)](https://github.com/jiguyue/skill-evolver/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 一个专门检查其他 skill 是否过时、并根据证据提出更新建议的 skill。
 
 Skills go stale. Prices change, links die, UIs move, and the facts a skill
@@ -19,7 +22,7 @@ layers, reports what drifted with evidence, and only edits after you approve.
 
 例如，视频技能连续失败 3 次时，脚本可能发现它引用的模板已经被移走。若检查结果为空，仍可能是平台额度或账号问题。**失败是排查线索，不能直接证明技能过时。**
 
-自动模式默认在本地检查文件可读性、名称、描述和简单的相对链接，生成报告。联网核实、分析原因和提出改法由 AI 完成。可把报告交给助手，也可[配置自动转交](skills/skill-evolver/references/monitor.md)。修改仍需批准。
+自动模式默认在本地检查文件可读性、名称、描述、相对链接（含引用的子 Markdown）和体积变化，生成报告。联网核实、分析原因和提出改法由 AI 完成。可把报告交给助手，也可参考 [review_template.py](examples/review_template.py) [配置自动转交](skills/skill-evolver/references/monitor.md)。修改仍需批准。
 
 Optional local monitor: weekly checks and a single alert on the third consecutive reported failure per skill. No AI calls by default. [Setup](skills/skill-evolver/references/monitor.md).
 
@@ -29,6 +32,14 @@ Optional local monitor: weekly checks and a single alert on the third consecutiv
 python skills/skill-evolver/scripts/monitor.py --root skills scan
 python skills/skill-evolver/scripts/monitor.py --root skills watch
 ```
+
+想立刻看到“抓出问题”的效果，可以直接扫描仓库自带的[示例问题技能](examples/demo-skills/sample-video-skill/SKILL.md)并配合[复核适配器模板](examples/review_template.py)（dry-run）：
+
+```sh
+python skills/skill-evolver/scripts/monitor.py --root examples/demo-skills --review examples/review_template.py scan
+```
+
+输出会立刻标出 `missing reference: references/presets.md` 与递归发现的 `references/workflow.md: missing reference: missing-template.md`，并打印只读复核提示词。
 
 第一行只查一次。第二行需要保持运行，按 Ctrl+C 停止。这里的 `skills` 仅指本仓库的示例目录，检查已安装技能时换成它们的父目录。**仅开启 watch 不会自动捕获失败**，请按[接入指南](skills/skill-evolver/references/monitor.md)配置执行结果上报。
 
@@ -60,6 +71,28 @@ Copy the entire `skills/skill-evolver/` folder into a supported skills directory
 对你的 agent 说：「帮我检查一下某某 skill 是否过时」。
 
 Ask your agent: "Check whether the X skill is outdated."
+
+### 体检报告示例 / Example audit output
+
+````markdown
+### 体检结论：有小毛病
+- 检查范围：`my-video-skill/SKILL.md`（1,420 字节，核实 4 条高风险事实，跳过 0 条）
+
+| 级别 | 位置 | 原文 | 现状与证据（含来源/日期） | 建议改法 |
+| --- | --- | --- | --- | --- |
+| P0 | 步骤 2 | `references/presets.md` | 本地文件不存在（静态检查，2026-12-31） | 补齐引用文件或删除失效链接 |
+| P1 | 规则 3 | 始终用中文回答 / 始终用英文回答 | 同一文档内语言规则互相冲突 | 明确默认语言并删除重复规则 |
+
+#### 待核实项
+- 「每月免费额度 100 次」：当前为离线检查，未联网核对官方定价页，建议改为「使用时查阅官方定价」。
+
+#### 修改预览（diff）
+```diff
+- 规则二：始终用英文回答。
+- 每月免费额度为 100 次。
++ 额度与价格以官方文档实时说明为准，使用前先核对。
+```
+````
 
 ### 离线试用 / Offline example
 
