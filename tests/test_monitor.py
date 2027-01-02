@@ -83,6 +83,52 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(result.stdout.strip(), b"42")
         self.assertEqual(json.loads(result.stderr)["reason"], "three_failures")
 
+    def test_multiline_frontmatter_and_recursive_links(self):
+        folder = self.root / "a"
+        (folder / "SKILL.md").write_text(
+            "---\nname: a\ndescription: |\n---\n[ref](references/sub.md)\n",
+            encoding="utf8",
+        )
+        refs = folder / "references"
+        refs.mkdir()
+        (refs / "sub.md").write_text("[broken](gone.md)\n", encoding="utf8")
+        issues = self.event("scan")["checks"]["a"]
+        self.assertIn("missing description", issues)
+        self.assertIn("references/sub.md: missing reference: gone.md", issues)
+
+        (folder / "SKILL.md").write_text(
+            "---\nname: a\ndescription: >\n  valid multiline description\n---\n[ref](references/sub.md)\n",
+            encoding="utf8",
+        )
+        (refs / "sub.md").write_text("ok\n", encoding="utf8")
+        self.assertEqual(self.event("scan")["checks"]["a"], [])
+
+    def test_metrics_and_history_limit(self):
+        first = self.event("scan", now=1)
+        self.assertGreater(first["metrics"]["a"]["bytes"], 0)
+        self.assertNotIn("bytes_delta", first["metrics"]["a"])
+        skill_file = self.root / "a/SKILL.md"
+        skill_file.write_bytes(skill_file.read_bytes() + b"extra line\n")
+        second = self.event("scan", now=2)
+        self.assertEqual(second["metrics"]["a"]["bytes_delta"], len(b"extra line\n"))
+        self.assertEqual(len(process(self.root, self.state, "history", limit=1)), 1)
+
+    def test_failure_reasons_and_missing_command(self):
+        for tag in ("timeout", "auth", "ui_changed"):
+            report = process(self.root, self.state, "failure", "a", failure_reason=tag)
+        self.assertEqual(report["reason"], "three_failures")
+        self.assertEqual(report["failure_reasons"], ["timeout", "auth", "ui_changed"])
+
+        missing = subprocess.run(
+            [sys.executable, str(scripts / "monitor.py"),
+             "--root", str(self.root), "--state", str(self.state),
+             "run", "b", "--", "nonexistent_cmd_xyz_12345"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(missing.returncode, 127)
+        self.assertIn("Failed to start command", missing.stderr)
+        self.assertEqual(self.event("failure", "b")["streak"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
